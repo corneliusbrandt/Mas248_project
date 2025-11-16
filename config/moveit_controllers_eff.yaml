@@ -1,0 +1,17 @@
+# mas248/config/moveit_controllers_eff.yaml
+controller_list:
+  - name: eff_joint_traj_controller
+    action_ns: follow_joint_trajectory
+    type: FollowJointTrajectory
+    default: true
+    joints:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_1_joint
+      - wrist_2_joint
+      - wrist_3_joint
+
+# trajectory_execution:
+#   allowed_start_tolerance: 0.05
+#   execution_duration_monitoring: false

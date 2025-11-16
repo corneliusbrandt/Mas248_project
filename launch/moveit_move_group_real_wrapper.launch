@@ -1,0 +1,50 @@
+<launch>
+  <!-- Assumes /robot_description is already set by your RSP above -->
+
+
+
+  <!-- Optional but helpful: load stock MoveIt config bits -->
+  <rosparam command="load" file="$(find ur5_moveit_config)/config/ompl_planning.yaml"/>
+  <rosparam command="load" file="$(find ur5_moveit_config)/config/joint_limits.yaml"/>
+  <rosparam command="load" file="$(find ur5_moveit_config)/config/kinematics.yaml"/>
+
+
+  <!-- Use your SRDF that sets tip_link="tcp" -->
+  <param name="robot_description_semantic" textfile="$(find mas248)/urdf/ur5_tcp.srdf"/>
+
+
+
+  <!-- Make MoveIt talk to the UR driver scaled controller -->
+  <param name="move_group/planning_plugin" value="ompl_interface/OMPLPlanner"/>
+  <param name="move_group/default_planning_pipeline" value="ompl"/>
+
+  <rosparam param="move_group/moveit_controller_manager">
+    moveit_simple_controller_manager/MoveItSimpleControllerManager
+  </rosparam>
+
+  <rosparam param="move_group/controller_list">
+    - name: scaled_pos_joint_traj_controller
+      action_ns: follow_joint_trajectory
+      type: FollowJointTrajectory
+      default: true
+      joints: [shoulder_pan_joint, shoulder_lift_joint, elbow_joint,
+               wrist_1_joint, wrist_2_joint, wrist_3_joint]
+  </rosparam>
+
+  <!-- Use the stock move_group without passing extra/unknown args -->
+  <include file="$(find ur5_moveit_config)/launch/move_group.launch">
+    <arg name="allow_trajectory_execution" value="true"/>
+    <arg name="debug" value="false"/>
+  </include>
+</launch>
+
+
+
+
+
+
+
+
+
+
+

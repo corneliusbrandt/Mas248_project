@@ -1,0 +1,10 @@
+<robot name="ur5_robot">
+  <!-- tip is the TCP -->
+  <group name="manipulator">
+    <chain base_link="base_link" tip_link="tcp"/>
+  </group>
+
+  <!-- add your other groups/disable collisions  -->
+</robot>
+
+

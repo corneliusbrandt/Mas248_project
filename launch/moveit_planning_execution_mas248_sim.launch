@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- We’re talking to Gazebo’s ros_control -->
+  <arg name="sim"   default="true"/>
+  <arg name="debug" default="false"/>
+
+  <!-- MoveIt expects the “scaled” controller; remap it to Gazebo’s effort controller -->
+  <remap if="$(arg sim)"
+         from="/scaled_pos_joint_traj_controller/follow_joint_trajectory"
+         to="/eff_joint_traj_controller/follow_joint_trajectory"/>
+
+
+  <param name="robot_description_semantic" textfile="$(find mas248)/urdf/ur5_tcp.srdf"/>
+
+  
+  <!-- Start MoveIt, but DO NOT reload URDF (we reuse robot_description from Gazebo) -->
+  <include file="$(find ur5_moveit_config)/launch/move_group.launch">
+    <arg name="debug" value="$(arg debug)"/>
+    <arg name="load_robot_description" value="false"/>
+    <arg name="allow_trajectory_execution" value="true"/>
+  </include>
+  <rosparam command="load" file="$(find mas248)/config/moveit_controllers_eff.yaml" ns="move_group"/>
+
+  
+</launch>
+
+
+

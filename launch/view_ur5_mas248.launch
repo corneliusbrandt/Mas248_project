@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<launch>
+
+  <!-- run
+  roslaunch mas248 view_ur5_mas248.launch
+  -->
+
+  <!-- File paths / core args -->
+  <arg name="xacro_file"   default="$(find mas248)/urdf/ur5_with_base_tool.xacro"/>
+  <arg name="robot_model"  default="ur5"/>
+  <arg name="prefix"       default=""/>
+
+  <!-- Mirror ur_description/load_ur5.launch defaults -->
+  <arg name="joint_limit_params" default="$(find ur_description)/config/ur5/joint_limits.yaml"/>
+  <arg name="kinematics_params"  default="$(find ur_description)/config/ur5/default_kinematics.yaml"/>
+  <arg name="physical_params"    default="$(find ur_description)/config/ur5/physical_parameters.yaml"/>
+  <arg name="visual_params"      default="$(find ur_description)/config/ur5/visual_parameters.yaml"/>
+  <arg name="transmission_hw_interface" default="hardware_interface/PositionJointInterface"/>
+  <arg name="safety_limits"      default="false"/>
+  <arg name="safety_pos_margin"  default="0.15"/>
+  <arg name="safety_k_position"  default="20"/>
+
+  <!-- SRDF is optional; never required -->
+  <arg name="load_srdf" default="false"/>
+  <arg name="srdf_path" default="$(find mas248)/config/ur5_with_base_tool.srdf"/>
+
+  <!-- Load the URDF from your Xacro -->
+  <param name="robot_description" command="$(find xacro)/xacro '$(arg xacro_file)'
+    robot_model:=$(arg robot_model)
+    prefix:=$(arg prefix)
+    joint_limit_params:=$(arg joint_limit_params)
+    kinematics_params:=$(arg kinematics_params)
+    physical_params:=$(arg physical_params)
+    visual_params:=$(arg visual_params)
+    transmission_hw_interface:=$(arg transmission_hw_interface)
+    safety_limits:=$(arg safety_limits)
+    safety_pos_margin:=$(arg safety_pos_margin)
+    safety_k_position:=$(arg safety_k_position)"/>
+
+  <!-- Optional SRDF -->
+  <group if="$(arg load_srdf)">
+    <param name="robot_description_semantic" textfile="$(arg srdf_path)"/>
+  </group>
+
+  <!-- Same nodes as stock view_ur5.launch -->
+  <node name="joint_state_publisher_gui" pkg="joint_state_publisher_gui" type="joint_state_publisher_gui"/>
+  <node name="robot_state_publisher"     pkg="robot_state_publisher"     type="robot_state_publisher"/>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find ur_description)/cfg/view_robot.rviz"
+        required="true"
+        launch-prefix="env QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1">
+    <env name="QT_QPA_PLATFORM" value="xcb"/>
+    <env name="LIBGL_ALWAYS_SOFTWARE" value="1"/>
+  </node>
+</launch>
+

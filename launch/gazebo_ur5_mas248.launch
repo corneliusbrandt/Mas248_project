@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- WSL-safe default: no GUI; change to true if you want -->
+  <arg name="gui" default="false"/>
+  <arg name="world" default="$(find gazebo_ros)/worlds/empty.world"/>
+
+  <!-- Load YOUR model (base + tool) and just switch to Effort interface -->
+  <param name="robot_description" command="$(find xacro)/xacro '$(find mas248)/urdf/ur5_with_base_tool.xacro'
+    robot_model:=ur5
+    prefix:=''
+    transmission_hw_interface:=hardware_interface/EffortJointInterface"/>
+
+  <!-- Gazebo server (empty world) -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <!-- Spawn the model from robot_description -->
+  <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" output="screen"
+        args="-param robot_description -urdf -model ur5_mas248"/>
+
+  <!-- UR’s controller config (unchanged, straight from ur_gazebo) -->
+  <rosparam file="$(find ur_gazebo)/config/ur5_controllers.yaml" command="load"/>
+
+  <!-- Start controllers exactly like upstream -->
+  <!-- start JS + effort trajectory controllers -->
+  <node name="ros_control_controller_spawner" pkg="controller_manager" type="spawner" output="screen"
+        args="joint_state_controller eff_joint_traj_controller"/>
+
+  <!-- preload the group-effort controller in stopped state -->
+  <node name="ros_control_stopped_spawner" pkg="controller_manager" type="spawner" output="screen"
+        args="--stopped joint_group_eff_controller"/>
+
+
+  <!-- TFs -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher"/>
+</launch>
+
+
+

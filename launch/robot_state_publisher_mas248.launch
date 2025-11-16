@@ -1,0 +1,38 @@
+<launch>
+  <arg name="robot_model" default="ur5"/>
+  <arg name="xacro_file"  default="$(find mas248)/urdf/ur5_with_base_tool.xacro"/>
+
+  <!-- TCP offset you pass on the command line -->
+  <arg name="tool0_to_tcp_xyz" default="0 0 0.150"/>
+  <arg name="tool0_to_tcp_rpy" default="0 3.14159 0"/>
+
+  <!-- root TF frame coming from the driver -->
+  <arg name="root_frame" default="base_link"/>
+  <arg name="publish_world_tf" default="true"/>
+
+  <!-- Load your URDF into /robot_description -->
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(arg xacro_file)'
+                  robot_model:=$(arg robot_model)
+                  tool0_to_tcp_xyz:='$(arg tool0_to_tcp_xyz)'
+                  tool0_to_tcp_rpy:='$(arg tool0_to_tcp_rpy)'"/>
+
+  <!-- IMPORTANT: unique node name so it does NOT kill/replace another RSP -->
+  <node pkg="robot_state_publisher"
+        type="robot_state_publisher"
+        name="robot_state_publisher_mas248"
+        output="screen"/>
+
+  <!-- world -> base_link so RViz has a fixed frame -->
+  <group if="$(arg publish_world_tf)">
+    <node pkg="tf2_ros" type="static_transform_publisher" name="world_to_root"
+          args="0 0 0 0 0 0 world $(arg root_frame)"/>
+  </group>
+</launch>
+
+
+
+
+
+
+

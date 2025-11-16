@@ -1,0 +1,194 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro" name="$(arg robot_model)_robot">
+
+  <!-- Include the upstream UR5 macro -->
+  <xacro:include filename="$(find ur_description)/urdf/inc/ur5_macro.xacro"/>
+
+  <!-- Keep arg names aligned with load_ur5.launch -->
+  <xacro:arg name="joint_limit_params" default="$(find ur_description)/config/ur5/joint_limits.yaml"/>
+  <xacro:arg name="kinematics_params"  default="$(find ur_description)/config/ur5/default_kinematics.yaml"/>
+  <xacro:arg name="physical_params"    default="$(find ur_description)/config/ur5/physical_parameters.yaml"/>
+  <xacro:arg name="visual_params"      default="$(find ur_description)/config/ur5/visual_parameters.yaml"/>
+  <xacro:arg name="transmission_hw_interface" default="hardware_interface/PositionJointInterface"/>
+  <xacro:arg name="safety_limits"      default="false"/>
+  <xacro:arg name="safety_pos_margin"  default="0.15"/>
+  <xacro:arg name="safety_k_position"  default="20"/>
+  <xacro:arg name="prefix" default=""/>
+  <xacro:arg name="robot_model" default="ur5"/>
+ 
+  <!-- Gazebo plugin -->
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/</robotNamespace>
+    </plugin>
+  </gazebo>
+
+  <!-- Instantiate the stock UR5 tree -->
+  <xacro:ur5_robot
+      prefix=""
+      joint_limits_parameters_file="$(arg joint_limit_params)"
+      kinematics_parameters_file="$(arg kinematics_params)"
+      physical_parameters_file="$(arg physical_params)"
+      visual_parameters_file="$(arg visual_params)"
+      transmission_hw_interface="$(arg transmission_hw_interface)"
+      safety_limits="$(arg safety_limits)"
+      safety_pos_margin="$(arg safety_pos_margin)"
+      safety_k_position ="$(arg safety_k_position)"/>
+
+  <!-- ==================== YOUR BLOCK ==================== -->
+
+  <!-- World link -->
+  <link name="world"/>
+
+  <!-- Pedestal link -->
+  <link name="pedestal">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.1" length="0.303"/>
+      </geometry>
+      <material name="gray">
+        <color rgba="0.5 0.5 0.5 1.0"/>
+      </material>
+    </visual>
+    <!--collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.1" length="0.303"/>
+      </geometry>
+    </collision-->
+    <inertial>
+      <mass value="5.0"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.1" ixy="0" ixz="0" iyy="0.1" iyz="0" izz="0.1"/>
+    </inertial>
+  </link>
+
+  <!-- Tool links -->
+  <link name="tool_link_1">
+    <visual>
+      <origin xyz="0 0 0.055" rpy="0 0 0"/> <!-- center at half length along X -->
+      <geometry>
+        <cylinder radius="0.01" length="0.11"/> <!-- 0.05 m straight out -->
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 1 1"/>
+      </material>
+    </visual>
+    <!--collision>
+      <origin xyz="0 0 0.055" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.01" length="0.11"/>
+      </geometry>
+    </collision-->
+    <inertial>
+      <mass value="0.1"/>
+      <origin xyz="0 0 0.055" rpy="0 0 0"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+
+  <link name="tool_link_2">
+    <visual>
+      <origin xyz="0.055 0 0" rpy="0 0 0"/> <!-- center of rectangular link -->
+      <geometry>
+        <box size="0.11 0.01 0.01"/> <!-- rectangular shape -->
+      </geometry>
+      <material name="green">
+        <color rgba="0 1 0 1"/>
+      </material>
+    </visual>
+    <!--collision>
+      <origin xyz="0.055 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.11 0.01 0.01"/>
+      </geometry>
+    </collision-->
+    <inertial>
+      <mass value="0.05"/>
+      <origin xyz="0.05 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.00005" ixy="0" ixz="0" iyy="0.00005" iyz="0" izz="0.00005"/>
+    </inertial>
+  </link>
+
+  <!-- TCP -->
+  <link name="tcp"/>
+
+  <!-- Dummy point links -->
+  <link name="dummy_point_1">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.01"/>
+      </geometry>
+      <material name="red">
+        <color rgba="1 0 0 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <link name="dummy_point_2">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.01"/>
+      </geometry>
+      <material name="yellow">
+        <color rgba="1 1 0 1"/>
+      </material>
+    </visual>
+  </link>
+
+  <!-- ==================== JOINTS ==================== -->
+
+  <!-- World to pedestal -->
+  <joint name="world-to-pedestal" type="fixed">
+    <parent link="world"/>
+    <child link="pedestal"/>
+    <origin xyz="0 0 0.1515" rpy="0 0 0"/> <!-- half pedestal height -->
+  </joint>
+
+  <!-- Pedestal to UR5 base_link -->
+  <joint name="pedestal-to-base" type="fixed">
+    <parent link="pedestal"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.1515" rpy="0 0 0"/> <!-- robot sits on top of pedestal -->
+  </joint>
+
+  <!-- Attach tool to UR5 end-effector (tool0) -->
+  <joint name="tool0-to-tool1" type="fixed">
+    <parent link="tool0"/>
+    <child link="tool_link_1"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Tool links -->
+  <joint name="tool1-to-tool2" type="fixed">
+    <parent link="tool_link_1"/>
+    <child link="tool_link_2"/>
+    <origin xyz="0 0 0.11" rpy="0 0 1.954768"/> <!-- 22 deg ≈ 0.38397 rad around Z -->
+  </joint>
+
+  <!-- Tool2 to TCP -->
+  <joint name="tool2-to-tcp" type="fixed">
+    <parent link="tool_link_2"/>
+    <child link="tcp"/>
+    <origin xyz="0.11 0 0" rpy="0 1.5708 0"/>
+  </joint>
+
+  <!-- Dummy points attached to base -->
+  <joint name="base-to-dummy1" type="fixed">
+    <parent link="base_link"/>
+    <child link="dummy_point_1"/>
+    <origin xyz="0.1 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="base-to-dummy2" type="fixed">
+    <parent link="base_link"/>
+    <child link="dummy_point_2"/>
+    <origin xyz="-0.1 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ================== END OF YOUR BLOCK ================== -->
+
+</robot>

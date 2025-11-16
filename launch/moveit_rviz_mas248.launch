@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Match upstream semantics -->
+  <arg name="config" default="true"/>
+  <!-- Point to your RViz config (change if your filename differs) -->
+  <arg name="rviz_config" default="$(find mas248)/launch/moveit_mas248.rviz"/>
+
+  <!-- WSL-friendly defaults -->
+  <arg name="use_software_gl" default="true"/>
+  <arg name="qt_platform" default="xcb"/>
+
+  <!-- With config -->
+  <group if="$(arg config)">
+    <!-- Software GL path (WSL-safe) -->
+    <group if="$(arg use_software_gl)">
+      <node pkg="rviz" type="rviz" name="moveit_rviz" required="true"
+            args="-d $(arg rviz_config)"
+            launch-prefix="env QT_QPA_PLATFORM=$(arg qt_platform) LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe MESA_GL_VERSION_OVERRIDE=3.3"/>
+    </group>
+    <!-- Native GL path -->
+    <group unless="$(arg use_software_gl)">
+      <node pkg="rviz" type="rviz" name="moveit_rviz" required="true"
+            args="-d $(arg rviz_config)"
+            launch-prefix="env QT_QPA_PLATFORM=$(arg qt_platform)"/>
+    </group>
+  </group>
+
+  <!-- Without config -->
+  <group unless="$(arg config)">
+    <group if="$(arg use_software_gl)">
+      <node pkg="rviz" type="rviz" name="moveit_rviz" required="true"
+            launch-prefix="env QT_QPA_PLATFORM=$(arg qt_platform) LIBGL_ALWAYS_SOFTWARE=1 MESA_LOADER_DRIVER_OVERRIDE=llvmpipe MESA_GL_VERSION_OVERRIDE=3.3"/>
+    </group>
+    <group unless="$(arg use_software_gl)">
+      <node pkg="rviz" type="rviz" name="moveit_rviz" required="true"
+            launch-prefix="env QT_QPA_PLATFORM=$(arg qt_platform)"/>
+    </group>
+  </group>
+</launch>
+
+
